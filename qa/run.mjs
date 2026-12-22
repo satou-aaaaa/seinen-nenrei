@@ -61,6 +61,11 @@ const GOV = "https://www.gov-online.go.jp/useful/article/201808/2.html";
   check(`問題：${G.KINDS.length}種類×${N}問で、選び肢（したいことは3・しくみはやさしい3・ほか4）・答えは1つ・答えと2段目が政府広報オンラインの決まりどおり・出典がある`, Object.keys(bad).length === 0, JSON.stringify(bad));
   const total = Object.values(seen).reduce((a, s) => a + s.size, 0), few = G.KINDS.filter((k) => seen[k.id].size < 12).map((k) => `${k.id}:${seen[k.id].size}`);
   check("問題の数：全部で300通り以上・どの種類も12通り以上（好きなだけ遊んでも同じ問題が続かない。game-dev.md F6）", total >= 300 && few.length === 0, `${total}通り ${few.join(",")}`);
+  { // 上級は前の日の上級と同じ種類を避ける（目安 15% 以下）。2027-01-02 より前の日は前のやり方のまま
+    const D0 = Date.parse("2027-01-02T00:00:00Z"); let same = 0, tot = 0, prev = null;
+    for (let i = 0; i < 56; i++) { const d = new Date(D0 + i * 864e5).toISOString().slice(0, 10), ks = G.hardTags(d).map((t) => t.split("|")[0]); if (new Set(ks).size !== 3) same += 99; if (prev) for (const k of ks) { tot++; if (prev.includes(k)) same++; } prev = ks; }
+    check(`上級：前の日の上級と同じ種類の割合が15%以下（種類が8以下のゲームは35%以下。${same}/${tot}）`, same / tot <= (G.kindsOf(2).length <= 8 ? 0.35 : 0.15), `${same}/${tot}`);
+  }
   check("問題：種類は30（やさしい6・ふつう10・むずかしい14）", G.KINDS.length === 30 && [0, 1, 2].map((l) => G.kindsOf(l).length).join() === "6,10,14", [0, 1, 2].map((l) => G.kindsOf(l).length).join());
   check("答えは3つ（ひとりでできる・親の同意が要る・20歳まで待つ）と2段目の4つが全部出る・しくみの問題は全部表にある", ORDER.every((o) => G.KINDS.some((k) => k.grp && k.ans === o)) && ["keiyaku", "shikaku", "kazoku", "kenko"].every((g) => G.KINDS.some((k) => k.grp === g)) && JSON.stringify(G.LEVELS) === JSON.stringify(ORDER) && Object.keys(FACT).every((id) => G.BY[id]));
   check("むずかしいに、ひっかけ（20歳ならできる・17歳の契約・20歳のままの養子）がある", ["yoshi20", "keiba20", "heya17", "loan17", "yoshi19"].every((id) => G.BY[id] && G.BY[id].lv === 2));
